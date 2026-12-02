@@ -1,0 +1,7 @@
+/.idea/
+/cmake-build-*/
+/*.exe
+/*.ilk
+/*.pdb
+/imgui.ini
+/local-docs
