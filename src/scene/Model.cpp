@@ -214,7 +214,7 @@ std::unordered_map<std::string, Material> loadMaterials(const std::filesystem::p
 }
 } // namespace
 
-std::shared_ptr<Model> Model::loadObj(const std::filesystem::path &path, bool useAuthoredPbr) {
+std::shared_ptr<Model> Model::loadObj(const std::filesystem::path &path, [[maybe_unused]] bool useAuthoredPbr) {
     std::ifstream file(path);
     if (!file) {
         std::cerr << "Could not open OBJ file: " << path.string() << '\n';

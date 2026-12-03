@@ -5,7 +5,13 @@
 
 Mesh::Mesh(const std::vector<Vertex> &vertices, const std::vector<std::uint32_t> &indices)
     : indexCount_(static_cast<int>(indices.size())) {
-    if (!vertices.empty()) { boundsMin_ = boundsMax_ = vertices.front().position; for (const Vertex &vertex : vertices) { boundsMin_ = glm::min(boundsMin_, vertex.position); boundsMax_ = glm::max(boundsMax_, vertex.position); } }
+    if (!vertices.empty()) {
+        boundsMin_ = boundsMax_ = vertices.front().position;
+        for (const Vertex &vertex : vertices) {
+            boundsMin_ = glm::min(boundsMin_, vertex.position);
+            boundsMax_ = glm::max(boundsMax_, vertex.position);
+        }
+    }
     glGenVertexArrays(1, &vao_);
     glGenBuffers(1, &vbo_);
     glGenBuffers(1, &ebo_);
@@ -39,7 +45,8 @@ Mesh &Mesh::operator=(Mesh &&other) noexcept {
         vbo_ = std::exchange(other.vbo_, 0);
         ebo_ = std::exchange(other.ebo_, 0);
         indexCount_ = std::exchange(other.indexCount_, 0);
-        boundsMin_ = other.boundsMin_; boundsMax_ = other.boundsMax_;
+        boundsMin_ = other.boundsMin_;
+        boundsMax_ = other.boundsMax_;
     }
     return *this;
 }

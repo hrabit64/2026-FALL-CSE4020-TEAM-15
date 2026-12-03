@@ -1,0 +1,17 @@
+Interactive Furniture Exhibition - Windows x64
+
+Unzip the entire package into a folder, then run FURNITURE_EXHIBITION.exe.
+Keep assets/ and shaders/ next to the executable with their contents intact.
+Do not run the application directly from inside a ZIP archive.
+
+This Release build includes the C/C++ runtime. Visual Studio is not required.
+The graphics driver must support OpenGL 3.3. If window creation fails, install
+the graphics driver supplied by your GPU manufacturer.
+
+If the application closes immediately, launch run.bat to keep error messages
+visible and share the complete error message with the project team.
+
+Developer packaging commands (from a Visual Studio x64 developer shell):
+  cmake -S . -B cmake-build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build cmake-build-release --target FURNITURE_EXHIBITION
+  cmake --install cmake-build-release --prefix C:/cg/check --config Release

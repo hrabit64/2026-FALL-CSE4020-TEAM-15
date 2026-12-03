@@ -1,6 +1,5 @@
 #include "rendering/Shader.h"
 
-#include <cstdlib>
 #include "InitShader.h"
 #include <glm/gtc/type_ptr.hpp>
 

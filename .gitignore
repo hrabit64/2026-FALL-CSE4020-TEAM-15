@@ -1,7 +1,25 @@
+# Personal notes, experiments, and local measurements.
+/local-docs/
+/performance-results/
 /.idea/
+/.vscode/
+
+# Generated CMake build trees and intermediate/debug output.
 /cmake-build-*/
-/*.exe
+/build/
+/out/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/install_manifest.txt
+/compile_commands.json
+/Testing/
 /*.ilk
 /*.pdb
+/*.map
+/*.log
 /imgui.ini
-/local-docs
+
+# Submit the ready-to-run application together with assets/ and shaders/.
+!/FURNITURE_EXHIBITION.exe
+# Do not ignore *.obj or *.lib: models and bundled GLFW libraries need them.

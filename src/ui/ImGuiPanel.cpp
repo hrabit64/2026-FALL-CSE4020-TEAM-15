@@ -48,6 +48,7 @@ void ImGuiPanel::drawLightingControls(Scene &scene, Renderer &renderer, float de
         ImGui::SliderFloat("Shadow bias", &settings.shadowBias, 0.0001f, 0.02f, "%.4f");
         ImGui::SliderFloat("PCF radius", &settings.pcfRadius, 0.0f, 2.5f, "%.2f");
     }
+
     ImGui::Checkbox("Frustum culling", &settings.frustumCullingEnabled);
     const RenderStatistics &stats = renderer.statistics();
     ImGui::Text("Objects: %d  visible: %d  culled: %d", stats.totalObjects, stats.visibleObjects, stats.culledObjects);

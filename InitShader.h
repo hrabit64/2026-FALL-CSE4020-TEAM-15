@@ -1,109 +1,69 @@
 #pragma once
 
-#include <glad/glad.h>
-#include <stdio.h>
+#include <fstream>
 #include <iostream>
+#include <iterator>
+#include <string>
+#include <vector>
 
-/* Treatment for visual studio */
-//#ifdef _MSC_VER
-//#define _CRT_SECURE_NO_WARNINGS
-//#endif
+#include <glad/glad.h>
 
-#define BUFFER_OFFSET(x)  ((const void*) (x))
+#define BUFFER_OFFSET(x) (reinterpret_cast<const void *>(x))
 
-// Create a NULL-terminated string by reading the provided file
-static char*
-readShaderSource(const char* shaderFile)
-{
-    FILE* fp = fopen(shaderFile, "r");
+// Return 0 on failure so Application can release resources and report the error.
+inline GLuint InitShader(const char *vertexPath, const char *fragmentPath) {
+    const GLuint program = glCreateProgram();
+    if (program == 0)
+        return 0;
 
-    if ( fp == NULL ) { return NULL; }
+    const char *paths[] = {vertexPath, fragmentPath};
+    const GLenum types[] = {GL_VERTEX_SHADER, GL_FRAGMENT_SHADER};
+    for (int index = 0; index < 2; ++index) {
+        std::ifstream file(paths[index], std::ios::binary);
+        if (!file) {
+            std::cerr << "Failed to read shader: " << paths[index] << '\n';
+            glDeleteProgram(program);
+            return 0;
+        }
+        const std::string source{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+        const char *data = source.c_str();
+        const GLuint shader = glCreateShader(types[index]);
+        if (shader == 0) {
+            glDeleteProgram(program);
+            return 0;
+        }
+        glShaderSource(shader, 1, &data, nullptr);
+        glCompileShader(shader);
 
-    fseek(fp, 0L, SEEK_END);
-    long size = ftell(fp);
-
-    fseek(fp, 0L, SEEK_SET);
-    char* buf = new char[size + 1];
-	for(int i=0; i<size+1; i++) buf[i] = 0;
-
-    fread(buf, 1, size, fp);
-
-    buf[size] = '\0';
-    fclose(fp);
-
-    return buf;
-}
-
-
-// Create a GLSL program object from vertex and fragment shader files
-GLuint
-InitShader(const char* vShaderFile, const char* fShaderFile)
-{
-    struct Shader {
-	const char*  filename;
-	GLenum       type;
-	GLchar*      source;
-    }  shaders[2] = {
-	{ vShaderFile, GL_VERTEX_SHADER, NULL },
-	{ fShaderFile, GL_FRAGMENT_SHADER, NULL }
-    };
-
-    GLuint program = glCreateProgram();
-    
-	
-    for ( int i = 0; i < 2; ++i ) {
-	Shader& s = shaders[i];
-	s.source = readShaderSource( s.filename );
-	if ( shaders[i].source == NULL ) {
-	    std::cerr << "Failed to read " << s.filename << std::endl;
-	    exit( EXIT_FAILURE );
-	}
-
-	GLuint shader = glCreateShader( s.type );
-
-	glShaderSource( shader, 1, (const GLchar**) &s.source, NULL );
-	glCompileShader( shader );
-
-	GLint  compiled;
-	glGetShaderiv( shader, GL_COMPILE_STATUS, &compiled );
-	if ( !compiled ) {
-	    std::cerr << s.filename << " failed to compile:" << std::endl;
-	    GLint  logSize;
-	    glGetShaderiv( shader, GL_INFO_LOG_LENGTH, &logSize );
-	    char* logMsg = new char[logSize];
-	    glGetShaderInfoLog( shader, logSize, NULL, logMsg );
-	    std::cerr << logMsg << std::endl;
-	    delete [] logMsg;
-
-	    exit( EXIT_FAILURE );
-	}
-
-	delete [] s.source;
-
-	glAttachShader( program, shader );
+        GLint compiled = GL_FALSE;
+        glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+        if (compiled != GL_TRUE) {
+            GLint size = 0;
+            glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &size);
+            std::vector<char> log(static_cast<size_t>(size > 0 ? size : 1), '\0');
+            glGetShaderInfoLog(shader, static_cast<GLsizei>(log.size()), nullptr, log.data());
+            std::cerr << paths[index] << " failed to compile:\n" << log.data() << '\n';
+            glDeleteShader(shader);
+            glDeleteProgram(program);
+            return 0;
+        }
+        glAttachShader(program, shader);
+        // The attached object stays alive until the program releases it.
+        glDeleteShader(shader);
     }
 
-    /* link  and error check */
     glLinkProgram(program);
-
-    GLint  linked;
-    glGetProgramiv( program, GL_LINK_STATUS, &linked );
-    if ( !linked ) {
-	std::cerr << "Shader program failed to link" << std::endl;
-	GLint  logSize;
-	glGetProgramiv( program, GL_INFO_LOG_LENGTH, &logSize);
-	char* logMsg = new char[logSize];
-	glGetProgramInfoLog( program, logSize, NULL, logMsg );
-	std::cerr << logMsg << std::endl;
-	delete [] logMsg;
-
-	exit( EXIT_FAILURE );
+    GLint linked = GL_FALSE;
+    glGetProgramiv(program, GL_LINK_STATUS, &linked);
+    if (linked != GL_TRUE) {
+        GLint size = 0;
+        glGetProgramiv(program, GL_INFO_LOG_LENGTH, &size);
+        std::vector<char> log(static_cast<size_t>(size > 0 ? size : 1), '\0');
+        glGetProgramInfoLog(program, static_cast<GLsizei>(log.size()), nullptr, log.data());
+        std::cerr << "Shader program failed to link:\n" << log.data() << '\n';
+        glDeleteProgram(program);
+        return 0;
     }
-
-    /* use program object */
     glUseProgram(program);
-
     return program;
 }
-
-// Close namespace Angel block

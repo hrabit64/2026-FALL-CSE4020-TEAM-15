@@ -1,0 +1,5 @@
+experiment_id,summary_source,frames_source,off_fps,on_fps,fps_change_percent,off_frame_ms,on_frame_ms,frame_time_reduction_percent,total_objects,off_visible_objects,on_visible_objects,on_culled_objects,off_main_draw_calls,on_main_draw_calls,draw_reduction_percent,off_shadow_object_passes,on_shadow_object_passes,off_sample_frames,on_sample_frames,off_sample_seconds,on_sample_seconds,cpu_culling_ms,notes
+R1,,,,,,,,,,,,,,,,,,,,,,,
+R2,,,,,,,,,,,,,,,,,,,,,,,
+R3,,,,,,,,,,,,,,,,,,,,,,,
+R4,,,,,,,,,,,,,,,,,,,,,,,

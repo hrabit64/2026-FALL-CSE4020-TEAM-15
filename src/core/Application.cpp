@@ -67,7 +67,11 @@ bool Application::initialize() {
         return false;
     }
 
-    renderer_.initialize();
+    if (!renderer_.initialize()) {
+        std::cerr << "Failed to initialize renderer shadow resources.\n";
+        shutdown();
+        return false;
+    }
     imguiPanel_.initialize(window_);
     if (!renderer_.loadShaders(FURNITURE_SHADER_DIR)) {
         shutdown();

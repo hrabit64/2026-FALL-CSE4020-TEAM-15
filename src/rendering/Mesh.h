@@ -20,8 +20,12 @@ class Mesh {
     Mesh &operator=(Mesh &&other) noexcept;
     void draw() const;
     void destroy();
-    const glm::vec3 &boundsMin() const { return boundsMin_; }
-    const glm::vec3 &boundsMax() const { return boundsMax_; }
+    const glm::vec3 &boundsMin() const {
+        return boundsMin_;
+    }
+    const glm::vec3 &boundsMax() const {
+        return boundsMax_;
+    }
 
   private:
     unsigned int vao_ = 0, vbo_ = 0, ebo_ = 0;

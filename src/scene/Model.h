@@ -22,8 +22,8 @@ struct ModelMesh {
 
 class Model {
   public:
-    // When authored PBR maps are disabled, OBJ material parts receive the
-    // project's legacy surface profile during import (fabric/wood/metal/etc.).
+    // Loads OBJ/MTL geometry and diffuse textures. The second argument is kept
+    // for compatibility; current scene PBR values are authored per SceneObject.
     static std::shared_ptr<Model> loadObj(const std::filesystem::path &path, bool useAuthoredPbr = true);
 
     const std::vector<ModelMesh> &meshes() const;

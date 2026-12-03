@@ -42,9 +42,13 @@ std::shared_ptr<Mesh> markerMesh() {
     return std::make_shared<Mesh>(v, i);
 }
 glm::mat4 lightMatrix(const SpotLight &l) {
-    glm::vec3 d = glm::normalize(l.direction), up = glm::abs(d.y) > .98f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
-    return glm::perspective(glm::radians(glm::min(175.f, l.outerCutoffDegrees * 2 + 2)), 1.f, .1f, 30.f) *
-           glm::lookAt(l.position, l.position + d, up);
+    const glm::vec3 direction = glm::normalize(l.direction);
+    glm::vec3 up(0.0f, 1.0f, 0.0f);
+    if (glm::abs(glm::dot(direction, up)) > 0.99f)
+        up = glm::vec3(0.0f, 0.0f, 1.0f);
+    const float fieldOfView = glm::clamp(l.outerCutoffDegrees * 2.0f, 1.0f, 179.0f);
+    return glm::perspective(glm::radians(fieldOfView), 1.0f, 0.1f, 50.0f) *
+           glm::lookAt(l.position, l.position + direction, up);
 }
 glm::mat4 coneModel(const SpotLight &l) {
     glm::vec3 d = glm::normalize(l.direction), u = glm::abs(d.y) > .99f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0),
@@ -66,24 +70,35 @@ bool isInObjectRegion(const SceneObject &o, const ModelMesh &p) {
     return c.x >= o.modelRegionMin.x && c.x <= o.modelRegionMax.x && c.y >= o.modelRegionMin.y &&
            c.y <= o.modelRegionMax.y && c.z >= o.modelRegionMin.z && c.z <= o.modelRegionMax.z;
 }
-void drawDepth(const SceneObject &o) {
+int drawDepth(const SceneObject &o) {
+    int draws = 0;
     if (o.model) {
         for (const auto &p : o.model->meshes())
-            if (isInObjectRegion(o, p) && p.mesh)
+            if (isInObjectRegion(o, p) && p.mesh) {
                 p.mesh->draw();
-    } else if (o.mesh)
+                ++draws;
+            }
+    } else if (o.mesh) {
         o.mesh->draw();
+        ++draws;
+    }
+    return draws;
 }
 } // namespace
-void Renderer::initialize() {
+bool Renderer::initialize() {
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     coneMesh_ = coneMesh();
     lightMarkerMesh_ = markerMesh();
-    shadowMap_.initialize();
+    if (!shadowMap_.initialize(1024)) {
+        shutdown();
+        return false;
+    }
     depthShader_ = std::make_unique<Shader>();
+    return true;
 }
 bool Renderer::loadShaders(const char *dir) {
+    delete mainShader_;
     mainShader_ = new Shader();
     std::string p(dir);
     return mainShader_->load(p + "/basic.vert", p + "/basic.frag") &&
@@ -100,10 +115,8 @@ void Renderer::shutdown() {
 void Renderer::render(const Scene &scene, const Camera &camera, float aspect, int width, int height) {
     statistics_ = {};
     statistics_.totalObjects = int(scene.objects().size());
-    int count = std::min<int>(scene.lamps().size(), MaxLights);
-    if (settings_.shadowsEnabled) {
-        glEnable(GL_POLYGON_OFFSET_FILL);
-        glPolygonOffset(2.0f, 4.0f);
+    const int count = static_cast<int>(std::min(scene.lamps().size(), static_cast<std::size_t>(MaxLights)));
+    if (settings_.shadowsEnabled && depthShader_) {
         depthShader_->use();
         for (int n = 0; n < count; ++n) {
             const auto &l = scene.lamps()[n].spotLight;
@@ -115,12 +128,10 @@ void Renderer::render(const Scene &scene, const Camera &camera, float aspect, in
             depthShader_->setMat4("lightSpaceMatrix", lm);
             for (const auto &o : scene.objects()) {
                 depthShader_->setMat4("model", o.transform.modelMatrix());
-                drawDepth(o);
-                ++statistics_.shadowDrawCalls;
+                statistics_.shadowDrawCalls += drawDepth(o);
             }
         }
         shadowMap_.endPass(width, height);
-        glDisable(GL_POLYGON_OFFSET_FILL);
     }
     glm::vec3 clearColor = scene.backgroundColor;
     if (settings_.shadingMode == ShadingMode::Pbr)
@@ -139,11 +150,13 @@ void Renderer::render(const Scene &scene, const Camera &camera, float aspect, in
     s.setFloat("shadowBias", settings_.shadowBias);
     s.setFloat("pcfRadius", settings_.pcfRadius);
     s.setInt("shadingMode", int(settings_.shadingMode));
-    s.setInt("shadowMaps", 1);
+    // Sampler types must use distinct units even when shadows are disabled.
+    s.setInt("diffuseTexture", 0);
+    s.setInt("shadowMaps", 5);
     s.setInt("roughnessTexture", 2);
     s.setInt("metallicTexture", 3);
     s.setInt("aoTexture", 4);
-    shadowMap_.bind(1);
+    shadowMap_.bind(5);
     for (int n = 0; n < MaxLights; ++n)
         s.setMat4(("lightSpaceMatrices[" + std::to_string(n) + "]").c_str(), shadowMap_.lightSpaceMatrix(n));
     for (int n = 0; n < count; ++n) {
@@ -200,7 +213,7 @@ void Renderer::render(const Scene &scene, const Camera &camera, float aspect, in
             s.setFloat("metallic", 0.0f);
             s.setFloat("roughness", 0.55f);
             s.setVec3("objectColor", o.color);
-            s.setVec3("materialSpecular", glm::vec3(.15));
+            s.setVec3("materialSpecular", glm::vec3(.15f));
             s.setFloat("materialShininess", 16);
             s.setInt("useTexture", o.diffuseTexture ? 1 : 0);
             s.setInt("useRoughnessTexture", 0);
@@ -231,14 +244,14 @@ void Renderer::render(const Scene &scene, const Camera &camera, float aspect, in
     for (const auto &lamp : scene.lamps())
         if (lamp.spotLight.showDebugCone) {
             s.setMat4("model", coneModel(lamp.spotLight));
-            s.setVec3("unlitColor", lamp.spotLight.enabled ? lamp.spotLight.color : glm::vec3(.35));
+            s.setVec3("unlitColor", lamp.spotLight.enabled ? lamp.spotLight.color : glm::vec3(.35f));
             s.setFloat("opacity", lamp.spotLight.enabled ? .16f : .06f);
             coneMesh_->draw();
         }
     for (const auto &lamp : scene.lamps())
         if (lamp.spotLight.enabled) {
             s.setMat4("model", glm::translate(glm::mat4(1), lamp.spotLight.position + lamp.spotLight.direction * .34f) *
-                                   glm::scale(glm::mat4(1), glm::vec3(.18)));
+                                   glm::scale(glm::mat4(1), glm::vec3(.18f)));
             s.setVec3("unlitColor",
                       glm::min(lamp.spotLight.color * glm::max(lamp.spotLight.intensity / 3.f, 1.f), glm::vec3(1)));
             s.setFloat("opacity", 1);

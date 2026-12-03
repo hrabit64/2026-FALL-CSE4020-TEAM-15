@@ -13,7 +13,9 @@ class ShadowMap {
     void bind(unsigned int textureUnit) const;
     const glm::mat4 &lightSpaceMatrix(int layer) const;
     void setLightSpaceMatrix(int layer, const glm::mat4 &matrix);
-    int resolution() const { return resolution_; }
+    int resolution() const {
+        return resolution_;
+    }
 
   private:
     unsigned int depthTextureArray_ = 0;

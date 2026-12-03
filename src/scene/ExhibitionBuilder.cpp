@@ -14,20 +14,8 @@
 #define FURNITURE_ASSET_DIR "assets"
 #endif
 
-#ifndef OFFICE_PROPS_ASSET_DIR
-#define OFFICE_PROPS_ASSET_DIR "local-docs/office_props"
-#endif
-
-#ifndef INTERIOR_KIT_ASSET_DIR
-#define INTERIOR_KIT_ASSET_DIR "local-docs/interior_kit_v1_obj_pbr"
-#endif
-
-#ifndef OFFICE_PROPS_SEPARATED_ASSET_DIR
-#define OFFICE_PROPS_SEPARATED_ASSET_DIR "local-docs/Office_Props_separated_OBJ"
-#endif
-
 #ifndef FURNITURE_PACK_ASSET_DIR
-#define FURNITURE_PACK_ASSET_DIR "local-docs/Furniture Pack OBJ"
+#define FURNITURE_PACK_ASSET_DIR "assets/models/furniture_pack_used"
 #endif
 
 namespace SceneAsset {

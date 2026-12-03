@@ -11,12 +11,16 @@ class Scene;
 
 class Renderer {
   public:
-    void initialize();
+    bool initialize();
     void shutdown();
     bool loadShaders(const char *shaderDirectory);
     void render(const Scene &scene, const Camera &camera, float aspectRatio, int viewportWidth, int viewportHeight);
-    RenderSettings &settings() { return settings_; }
-    const RenderStatistics &statistics() const { return statistics_; }
+    RenderSettings &settings() {
+        return settings_;
+    }
+    const RenderStatistics &statistics() const {
+        return statistics_;
+    }
 
   private:
     std::shared_ptr<Mesh> coneMesh_;

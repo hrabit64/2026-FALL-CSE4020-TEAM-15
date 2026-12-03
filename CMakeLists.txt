@@ -5,6 +5,11 @@ project(InteractiveFurnitureExhibition LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
+# Release builds include the C/C++ runtime so teammates do not need Visual Studio.
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:DebugDLL>")
+endif()
+
 # Shared OpenGL/GLFW settings. Dependencies are stored inside this repository.
 add_library(CG_COMMON INTERFACE)
 
@@ -19,7 +24,7 @@ target_link_directories(CG_COMMON INTERFACE
 )
 
 target_link_libraries(CG_COMMON INTERFACE
-    glfw3
+    $<IF:$<CONFIG:Debug>,glfw3,glfw3_mt>
     opengl32
     gdi32
     user32
@@ -50,22 +55,27 @@ add_executable(FURNITURE_EXHIBITION
 
 target_link_libraries(FURNITURE_EXHIBITION PRIVATE CG_COMMON)
 
-# Keep the executable beside the project's shaders and assets for every build configuration.
+# Debug runs beside the source assets; Release has a separate output for packaging.
 set_target_properties(FURNITURE_EXHIBITION PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_CURRENT_SOURCE_DIR}"
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_SOURCE_DIR}"
-    RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_CURRENT_SOURCE_DIR}"
-    RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_CURRENT_SOURCE_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_CURRENT_BINARY_DIR}/bin"
+    RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_CURRENT_BINARY_DIR}/bin"
+    RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_CURRENT_BINARY_DIR}/bin"
 )
 
-# An absolute source path makes shader lookup independent of the IDE working directory.
+# main() selects the executable's folder, so these paths survive relocation.
 target_compile_definitions(FURNITURE_EXHIBITION
     PRIVATE
-        FURNITURE_SHADER_DIR="${CMAKE_CURRENT_SOURCE_DIR}/shaders"
-        FURNITURE_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
-        FURNITURE_PACK_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/furniture_pack_used"
+        FURNITURE_SHADER_DIR="shaders"
+        FURNITURE_ASSET_DIR="assets"
+        FURNITURE_PACK_ASSET_DIR="assets/models/furniture_pack_used"
 )
+
+install(TARGETS FURNITURE_EXHIBITION RUNTIME DESTINATION .)
+install(DIRECTORY assets shaders DESTINATION .)
+install(FILES RUNNING.txt DESTINATION .)
+install(PROGRAMS run.bat DESTINATION .)
 
 # Keep the existing standalone practice files buildable when they exist.
 file(GLOB EXAMPLE_SOURCES CONFIGURE_DEPENDS
